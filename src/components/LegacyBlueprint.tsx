@@ -1,8 +1,6 @@
 
 import React, { useState } from 'react';
-import { Lightbulb, Sparkles, Send } from 'lucide-react';
-import { mockAIService } from '../services/aiService';
-import { APP_DATA } from '../constants';
+import { Lightbulb, Sparkles } from 'lucide-react';
 
 const LegacyBlueprint: React.FC = () => {
   const [goal, setGoal] = useState('');
@@ -13,27 +11,6 @@ const LegacyBlueprint: React.FC = () => {
     if (!goal.trim()) return;
     setLoading(true);
     
-    // Create a detailed map of services for the model to reference specific mechanics
-    const serviceContext = APP_DATA.services.map(s => 
-      `${s.title.toUpperCase()}: ${s.detailedDescription}`
-    ).join('\n');
-
-    const systemInstruction = `You are the lead Senior Legacy Architect for Latimore Life & Legacy LLC, working under CEO Jackson M. Latimore Sr.
-    
-    TASK: Create a sophisticated, multi-layered "Legacy Protection Blueprint" for a client goal.
-    
-    STRATEGIC CONTEXT (Use these specific mechanics):
-    ${serviceContext}
-
-    BLUEPRINT RULES:
-    1. Provide exactly 3 high-impact, detailed bullet points.
-    2. Each bullet must explain a specific STRATEGIC REASONING and reference the technical mechanics of Jackson's services (e.g., 0% floors, tax-free buckets, living benefit triggers).
-    3. You must explicitly reference at least two different services from Jackson's portfolio in your response.
-    4. Maintain a high-authority, technical, and reassuring consultation tone.
-    5. Word limit: 120-150 words total for the entire response to ensure depth.
-    6. End exactly with: "Book a legacy review with Jackson to activate this strategy."
-    7. Use simple bullet points (-). Do not use Markdown headers.`;
-
     try {
       // Generate a focused blueprint based on the goal
       const response = await generateBlueprintResponse(goal);

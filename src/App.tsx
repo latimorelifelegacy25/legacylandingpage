@@ -12,7 +12,6 @@ import {
   ChevronRight, 
   Quote, 
   Download,
-  Bot,
   Zap,
   Phone,
   ArrowRight,
@@ -105,25 +104,14 @@ const ServiceModal: React.FC<{ service: ServiceItem; onClose: () => void }> = ({
 );
 
 const App: React.FC = () => {
-  const [showAssistant, setShowAssistant] = useState(false);
   const [selectedService, setSelectedService] = useState<ServiceItem | null>(null);
   const [copied, setCopied] = useState(false);
-  const [scrolledPast, setScrolledPast] = useState(false);
+
 
   useEffect(() => {
     // Track page visit
     trackCardEvent('visit');
 
-    const handleScroll = () => {
-      if (window.scrollY > 300) {
-        setScrolledPast(true);
-      } else {
-        setScrolledPast(false);
-      }
-    };
-
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
   const handleCopyLink = () => {
@@ -299,33 +287,7 @@ END:VCARD`;
         </footer>
       </div>
 
-      {/* Floating Assistant Trigger */}
-      <div className="fixed bottom-6 right-6 z-[9999]">
-        <button
-          onClick={() => setShowAssistant(true)}
-          className="bg-[#C49A6C] text-[#0E1A2B] w-16 h-16 rounded-full font-black shadow-2xl hover:scale-105 transition"
-          aria-label="Open Legacy AI"
-          type="button"
-        >
-          AI
-        </button>
-      </div>
-
-      {/* AI Overlay */}
-      {showAssistant && (
-        <>
-          {/* Backdrop */}
-          <div
-            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[9998]"
-            onClick={() => setShowAssistant(false)}
-          />
-
-          {/* Floating AI Panel */}
-          <div className="fixed bottom-24 right-6 z-[9999] w-[420px] max-w-[95vw] h-[70vh] sm:h-[600px] bg-[#1D3A5F] rounded-2xl shadow-2xl overflow-hidden">
-            <Assistant onClose={() => setShowAssistant(false)} />
-          </div>
-        </>
-      )}
+      {!selectedService && <Assistant />}
 
       {selectedService && (
         <ServiceModal service={selectedService} onClose={() => setSelectedService(null)} />
