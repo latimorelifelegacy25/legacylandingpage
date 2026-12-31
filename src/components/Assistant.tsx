@@ -1,152 +1,119 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Send, Bot, X, ShieldCheck } from 'lucide-react';
-import { Message } from '../types';
-import { APP_DATA } from '../constants';
-import { mockAIService } from '../services/aiService';
+'use client'
 
-interface AssistantProps {
-  onClose: () => void;
-}
+import { useEffect, useRef, useState } from 'react'
+import { booking, guideTopic, site, steps } from './legacyGuide'
+import css from './LegacyGuide.module.css'
 
-const GREETINGS = [
-  "Strategic Legacy Engine active. What are you trying to solve today—protection, growth, debt, or retirement?",
-  "I'm here. Tell me your goal and your timeline (1–3 years, 3–10, or 10+).",
-  "Quick start: what do you want protected (income, mortgage, family, business) and what do you want built (retirement, legacy, liquidity)?",
-  "What brought you here today—coverage amount, living benefits, or an indexed growth strategy?",
-];
+type Turn = { topic: string; question: string }
 
-function getRotatingGreeting(): string {
-  try {
-    const key = 'latimore_ai_greeting_index_v1';
-    const raw = window.localStorage.getItem(key);
-    const idx = raw ? Number(raw) : 0;
-    const safeIdx = Number.isFinite(idx) ? idx : 0;
-    const next = (safeIdx + 1) % GREETINGS.length;
-    window.localStorage.setItem(key, String(next));
-    return GREETINGS[safeIdx % GREETINGS.length];
-  } catch {
-    return GREETINGS[0];
-  }
-}
-
-const Assistant: React.FC<AssistantProps> = ({ onClose }) => {
-  const [messages, setMessages] = useState<Message[]>([
-    { 
-      role: 'assistant', 
-      content: getRotatingGreeting(),
-    }
-  ]);
-  const [input, setInput] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const scrollRef = useRef<HTMLDivElement>(null);
+export default function LegacyGuide() {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const latest = useRef<HTMLDivElement>(null)
+  const scroll = useRef<HTMLDivElement>(null)
+  const launcher = useRef<HTMLButtonElement>(null)
+  const [turns, setTurns] = useState<Turn[]>([])
+  const [draft, setDraft] = useState('')
+  const [open, setOpen] = useState(false)
+  const step = steps[turns[turns.length - 1]?.topic ?? 'start']
 
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    const panel = dialog.current
+    if (!panel || !open) return
+    if (!panel.open) panel.showModal()
+    const viewport = window.visualViewport
+    function size() {
+      if (panel && viewport) {
+        panel.style.setProperty('--visible-height', viewport.height + 'px')
+        panel.style.setProperty('--visible-top', viewport.offsetTop + 'px')
+      }
     }
-  }, [messages]);
-
-  const handleSend = async () => {
-    if (!input.trim() || isLoading) return;
-    
-    const userMessage = input.trim();
-    setInput('');
-    setMessages(prev => [...prev, { role: 'user', content: userMessage }]);
-    setIsLoading(true);
-
-    try {
-      const response = await mockAIService.generateContent(userMessage);
-      setMessages(prev => [...prev, { role: 'assistant', content: response }]);
-    } catch (error) {
-      setMessages(prev => [...prev, { 
-        role: 'assistant', 
-        content: `I apologize for the technical difficulty. Please contact Jackson directly at ${APP_DATA.phone} or schedule a consultation at ${APP_DATA.links.booking}` 
-      }]);
-    } finally {
-      setIsLoading(false);
+    size()
+    viewport?.addEventListener('resize', size)
+    viewport?.addEventListener('scroll', size)
+    return () => {
+      viewport?.removeEventListener('resize', size)
+      viewport?.removeEventListener('scroll', size)
     }
-  };
+  }, [open])
 
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSend();
-    }
-  };
+  useEffect(() => {
+    if (!open || !scroll.current) return
+    const log = scroll.current
+    log.scrollTop = latest.current
+      ? log.scrollTop + latest.current.getBoundingClientRect().top - log.getBoundingClientRect().top - 12
+      : 0
+  }, [turns, open])
+
+  function choose(topic: string, question = steps[topic].label) {
+    setDraft('')
+    setTurns(previous => topic === 'start' ? [] : [...previous.slice(-7), { topic, question }])
+    scroll.current?.focus({ preventScroll: true })
+  }
 
   return (
-    <div className="flex flex-col h-full bg-white relative">
-      {/* Header */}
-      <div className="p-6 bg-[#1D3A5F] text-white flex justify-between items-center shrink-0 shadow-2xl relative z-20">
-        <div className="flex items-center space-x-3">
-          <div className="relative">
-            <div className="bg-[#C29D6F] p-3 rounded-2xl shadow-inner text-white">
-              <Bot size={28} />
-            </div>
-            <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 rounded-full border-2 border-[#1D3A5F]"></div>
+    <>
+      <button type="button" className={css.launch} ref={launcher} aria-haspopup="dialog"
+        data-legacy-launch="" aria-expanded={open} aria-controls="legacy-guide" onClick={() => setOpen(true)}>
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" aria-hidden="true">
+          <path d="M21 11.5a9 9 0 0 1-9 9H3l1.8-4A9 9 0 1 1 21 11.5Z" />
+          <path d="M6 12h3l2-4 2 7 2-3h3" />
+        </svg>
+        Legacy AI
+      </button>
+      <dialog id="legacy-guide" ref={dialog} aria-labelledby="legacy-title" className={css.panel}
+        onClose={() => { setOpen(false); launcher.current?.focus({ preventScroll: true }) }}
+        onClick={event => { if (event.target === dialog.current) dialog.current?.close() }}>
+        <div className={css.inner}>
+          <div className={css.head}>
+            <div><strong id="legacy-title">Legacy AI</strong><span>Guided chat · Latimore Life &amp; Legacy</span></div>
+            <button type="button" aria-label="Close guided chat" onClick={() => dialog.current?.close()}>×</button>
           </div>
-          <div>
-            <h3 className="font-black text-lg tracking-tight">Legacy AI</h3>
-            <div className="flex items-center space-x-1.5">
-              <ShieldCheck size={10} className="text-[#C29D6F]" />
-              <p className="text-[9px] text-[#C29D6F] font-black uppercase tracking-[0.2em]">Strategic Engine</p>
+          <div ref={scroll} tabIndex={-1} className={css.log} aria-label="Conversation" role="region">
+            <div className={css.welcome}>{steps.start.answer}</div>
+            <div aria-live="polite" aria-relevant="additions text">
+              {turns.map(({ topic, question }, index) => {
+                const item = steps[topic]
+                return (
+                  <div key={index} ref={index === turns.length - 1 ? latest : undefined}>
+                    <div className={css.question}>{question}</div>
+                    <div className={css.answer}>{item.answer}
+                      {item.resource && <a href={site + item.resource[1]} target="_blank" rel="noopener noreferrer">{item.resource[0]} ↗</a>}
+                    </div>
+                  </div>
+                )
+              })}
             </div>
+            <div className={css.choices}>
+              {step.next.map(key => <button type="button" key={key} onClick={() => choose(key)}>
+                {steps[key].label}<span aria-hidden="true">›</span>
+              </button>)}
+            </div>
+          </div>
+          <div className={css.foot}>
+            <div className={css.actions}>
+              {turns.length > 0 && <button type="button" onClick={() => choose('start')}>All topics</button>}
+              <a href={booking} target="_top" data-track-event="book_consultation_clicked" onClick={event => {
+                if (window.location.origin + window.location.pathname.replace(/\/$/, '') === booking) {
+                  event.preventDefault()
+                  dialog.current?.close()
+                }
+              }}>Book with Jackson <span aria-hidden="true">→</span></a>
+            </div>
+            <form onSubmit={event => {
+              event.preventDefault()
+              const question = draft.trim()
+              if (question) choose(guideTopic(question), question)
+            }}>
+              <input aria-label="Ask a question" placeholder="Or type a question…" autoComplete="off" maxLength={180}
+                value={draft} onChange={event => setDraft(event.target.value)} />
+              <button type="submit" disabled={!draft.trim()} aria-label="Send question">
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 17V3M3 10l7-7 7 7" /></svg>
+              </button>
+            </form>
+            <small>Prepared answers only. Please leave out personal details.</small>
           </div>
         </div>
-        <button onClick={onClose} className="p-2 hover:bg-white/10 rounded-full transition-colors">
-          <X size={24} />
-        </button>
-      </div>
-
-      {/* Messages */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto p-6 space-y-4 bg-slate-50">
-        {messages.map((msg, idx) => (
-          <div key={idx} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-            <div className={`max-w-[85%] p-4 rounded-2xl ${
-              msg.role === 'user' 
-                ? 'bg-[#1D3A5F] text-white' 
-                : 'bg-white text-slate-800 shadow-sm border border-slate-100'
-            }`}>
-              <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.content}</p>
-            </div>
-          </div>
-        ))}
-        {isLoading && (
-          <div className="flex justify-start">
-            <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
-              <div className="flex space-x-2">
-                <div className="w-2 h-2 bg-[#C29D6F] rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
-                <div className="w-2 h-2 bg-[#C29D6F] rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
-                <div className="w-2 h-2 bg-[#C29D6F] rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Input */}
-      <div className="p-4 bg-white border-t border-slate-200 shrink-0">
-        <div className="flex space-x-2">
-          <input
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyPress={handleKeyPress}
-            placeholder="Ask about wealth strategies, life insurance, or retirement..."
-            className="flex-1 px-4 py-3 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#C29D6F] text-sm"
-            disabled={isLoading}
-          />
-          <button
-            onClick={handleSend}
-            disabled={!input.trim() || isLoading}
-            className="bg-[#1D3A5F] text-white p-3 rounded-2xl hover:bg-[#152a45] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <Send size={20} />
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-export default Assistant;
+      </dialog>
+    </>
+  )
+}

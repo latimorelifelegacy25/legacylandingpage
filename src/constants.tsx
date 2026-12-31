@@ -1,5 +1,4 @@
 
-import React from 'react';
 import { 
   PiggyBank, 
   ShieldCheck, 
@@ -28,7 +27,7 @@ export const APP_DATA: AppData = {
   links: {
     main: "https://www.latimorelifelegacy.com",
     ethos: "https://agents.ethoslife.com/invite/29ad1",
-    booking: "https://latimorelifelegacy.fillout.com/latimorelifelegacy",
+    booking: "https://www.latimorelifelegacy.com/book",
     linkedin: "https://www.linkedin.com/in/startwithjacksongfi/",
     facebook: "https://www.facebook.com/LatimoreLegacyLLC",
     instagram: "https://www.instagram.com/jacksonlatimore.global"
